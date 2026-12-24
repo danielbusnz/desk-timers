@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8b8b8b">
+<title>Desk timers</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:FlowLabel;font-weight:600;src:url(data:font/woff2;base64,__FONT__) format("woff2")}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#8b8b8b;color:#fff;font:400 13px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0}
+.ready #view{opacity:1}
+.bar{position:fixed;z-index:1;left:50%;translate:-50%;background:#1b1b1cb8;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:12px;display:flex;align-items:center}
+#tabs{top:calc(16px + env(safe-area-inset-top));padding:4px;gap:2px}
+#strip{bottom:calc(18px + env(safe-area-inset-bottom));padding:6px 10px;gap:4px 16px;flex-wrap:wrap;justify-content:space-between;width:min(1240px,100% - 32px)}
+#strip>span{display:flex;align-items:center;gap:2px}
+button{font:inherit;color:#ffffffc4;background:none;border:0;border-radius:7px;padding:9px 10px;cursor:pointer;white-space:nowrap}
+button:hover{color:#fff;background:#ffffff17}
+button[aria-pressed=true]{color:#fff;box-shadow:inset 0 -1.5px 0 -.2px #ffffffa6;border-radius:7px 7px 2px 2px}
+button[aria-current=true]{color:#fff;background:#ffffff24}
+button:disabled{opacity:.35;pointer-events:none}
+button:focus-visible{outline:1.5px solid #fff;outline-offset:1px}
+[data-k=start]{min-width:66px;color:#fff}
+.chip,.chip:hover{width:30px;height:30px;padding:0;display:grid;place-items:center;background:none}
+.chip::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px #ffffff59}
+.chip[aria-pressed=true]{box-shadow:none}.chip[aria-pressed=true]::before{box-shadow:0 0 0 2px #1b1b1c,0 0 0 3.5px #fff}
+#fault{position:fixed;inset:40% 10% auto;text-align:center;font-size:15px;line-height:1.5}
+@media (max-width:1230px){#strip{justify-content:center}}
+@media (max-width:560px){#strip{padding:6px;gap:2px 8px;width:calc(100% - 16px);bottom:calc(8px + env(safe-area-inset-bottom))}#strip>span{flex-wrap:wrap;justify-content:center}button{padding:12px 8px}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Two interactive 3D desk timers"></canvas>
+<nav id="tabs" class="bar" aria-label="Timer"><button data-show="both">Both</button><button data-show="flow">Flow Timer</button><button data-show="zone">ZONE</button></nav>
+<div id="strip" class="bar">
+  <span id="acts"></span>
+  <span><button data-mode="turn" title="Drag a timer to turn it in 3D (R)">Rotate</button><button data-mode="move" title="Drag a timer across the desk (M)">Move</button><button id="down" title="Put it back on the desk (D)">Set down</button></span>
+  <span><button data-view="whole" title="1">Whole</button><button data-view="xray" title="2">X-ray</button><button data-view="apart" title="3">Apart</button></span>
+  <span><span id="chips" style="display:flex;margin-right:8px"></span><button id="lamp" title="L">Lamp</button><button id="sound" title="S">Sound</button></span>
+</div>
+<p id="fault" hidden>This page needs WebGL. Try a current Chrome, Edge, Safari or Firefox.</p>
+<script type="module">__JS__</script>
+</body>
+</html>
