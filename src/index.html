@@ -27,7 +27,29 @@ button:focus-visible{outline:1.5px solid #fff;outline-offset:1px}
 .chip::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px #ffffff59}
 .chip[aria-pressed=true]{box-shadow:none}.chip[aria-pressed=true]::before{box-shadow:0 0 0 2px #1b1b1c,0 0 0 3.5px #fff}
 #fault{position:fixed;inset:40% 10% auto;text-align:center;font-size:15px;line-height:1.5}
-@media (max-width:1230px){#strip{justify-content:center}}
+#tip{position:fixed;z-index:3;left:0;top:0;width:min(296px,100vw - 24px);padding:14px 14px 10px;border-radius:12px;background:#1b1b1cf2;display:grid;grid-template-columns:48px 1fr;gap:2px 14px;box-shadow:0 10px 30px #0000004d;transition:opacity .18s}
+#tip[hidden]{display:none}
+#tip.busy{opacity:.25;pointer-events:none}
+#tip::after{content:"";position:absolute;width:12px;height:12px;background:#1b1b1c;border-radius:2px;rotate:45deg;left:var(--ax);top:var(--ay);margin:-6px}
+#tip.free::after{display:none}
+#tip svg{grid-row:1/3;width:48px;height:48px;align-self:center;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+#tip svg .o{stroke:#ff5b3a}#tip svg .d{fill:#ff5b3a;stroke:none}
+#tip b{font-weight:600;font-size:15px;line-height:1.3}
+#tip p{font-size:13.5px;line-height:1.42;color:#ffffffc9;text-wrap:pretty}
+#tip div{grid-column:1/-1;display:flex;align-items:center;margin-top:8px;color:#ffffffa6;font-size:12.5px;font-variant-numeric:tabular-nums}
+#tip div span{margin-right:auto}
+#tip #next{color:#141415;background:#fff;font-weight:600;margin-left:4px;padding:8px 14px}
+#tip #next:hover{background:#e4e4e2}
+#tip g{transform-box:view-box;transform-origin:24px 24px;animation:2.4s ease-in-out infinite}
+.t-turn{animation-name:t-turn}.t-slide{animation-name:t-slide}.t-dial{animation-name:t-dial}#tip .t-roll{animation-name:t-roll;transform-origin:32px 36px}.t-look{animation-name:t-look}.t-pick{animation-name:t-pick}
+@keyframes t-turn{0%,100%{transform:perspective(90px) rotateY(-38deg)}50%{transform:perspective(90px) rotateY(38deg)}}
+@keyframes t-slide{0%,100%{transform:translateX(-12px)}50%{transform:translateX(12px)}}
+@keyframes t-dial{0%,15%{transform:rotate(-50deg)}60%,100%{transform:rotate(70deg)}}
+@keyframes t-roll{0%,20%{transform:none}65%,100%{transform:rotate(90deg)}}
+@keyframes t-look{0%,100%{transform:rotate(-24deg)}50%{transform:rotate(24deg)}}
+@keyframes t-pick{0%,25%{transform:none}40%,60%{transform:translateX(12px)}75%,100%{transform:translateX(24px)}}
+@media (prefers-reduced-motion:reduce){#tip g{animation:none}}
+@media (max-width:1290px){#strip{justify-content:center}}
 @media (max-width:560px){#strip{padding:6px;gap:2px 8px;width:calc(100% - 16px);bottom:calc(8px + env(safe-area-inset-bottom))}#strip>span{flex-wrap:wrap;justify-content:center}button{padding:12px 8px}}
 </style>
 </head>
@@ -38,8 +60,9 @@ button:focus-visible{outline:1.5px solid #fff;outline-offset:1px}
   <span id="acts"></span>
   <span><button data-mode="turn" title="Drag a timer to turn it in 3D (R)">Rotate</button><button data-mode="move" title="Drag a timer across the desk (M)">Move</button><button id="down" title="Put it back on the desk (D)">Set down</button></span>
   <span><button data-view="whole" title="1">Whole</button><button data-view="xray" title="2">X-ray</button><button data-view="apart" title="3">Apart</button></span>
-  <span><span id="chips" style="display:flex;margin-right:8px"></span><button id="lamp" title="L">Lamp</button><button id="sound" title="S">Sound</button></span>
+  <span><span id="chips" style="display:flex;margin-right:8px"></span><button id="lamp" title="L">Lamp</button><button id="sound" title="S">Sound</button><button id="help" title="Show the tips again">Tips</button></span>
 </div>
+<section id="tip" role="region" aria-label="Tips" aria-live="polite" hidden><svg viewBox="0 0 48 48" aria-hidden="true"></svg><b></b><p></p><div><span></span><button id="skip">Skip</button><button id="next">Next</button></div></section>
 <p id="fault" hidden>This page needs WebGL. Try a current Chrome, Edge, Safari or Firefox.</p>
 <script type="module">__JS__</script>
 </body>

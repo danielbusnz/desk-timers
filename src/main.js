@@ -91,7 +91,7 @@ const end = e => {
     const flick = e.type === 'pointerup' && g.d === zone && dt < 260 && g.moved > 34 && (!g.turn || g.rest);
     if (g.turn && !flick) { // carry a little momentum, then hold the pose
       const t = performance.now(), late = g.trail.filter(p => t - p[0] < 90), k = late.length ? 0.9 : 0; spin(g.d, k * late.reduce((a, p) => a + p[1], 0), k * late.reduce((a, p) => a + p[2], 0));
-      if (g.d.m.qTo.angleTo(ONE) < 0.12) setDown(g.d);
+      if (g.d.m.qTo.angleTo(ONE) < 0.12) setDown(g.d); if (g.moved > 40) did('turn');
     }
     if (flick) { // a quick flick rolls the cube
       if (g.turn) zone.m.qTo.identity();
@@ -99,7 +99,7 @@ const end = e => {
       roll(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'front' : 'back'));
     }
   } else {
-    press(g.d, g.a, false); if (e.type !== 'pointerup') return;
+    press(g.d, g.a, false); if (e.type !== 'pointerup') return; if (g.a === 'dial') did('dial');
     if (g.a === 'dial') { if (g.moved <= 5) { sfx.press(); flow.act('dial'); } } else { sfx.release(); const h = pickAt(e); if (h?.object.userData.action === g.a) g.d.act(g.a); }
   }
   sync();
@@ -195,10 +195,47 @@ $('#down').onclick = () => { unlock(); setDown(active); sync(); };
 $('#sound').onclick = () => { audio.on = !audio.on; if (audio.on) { unlock(); sfx.detent(); } sync(); };
 $('#lamp').onclick = () => { nightTo = nightTo ? 0 : 1; unlock(); sfx.press(); wake(2500); sync(); };
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return; const onBtn = e.target.closest?.('button');
+  if (e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'Escape' && tip >= 0) return setTip(TIPS.length); const onBtn = e.target.closest?.('button');
   const k = { ArrowLeft: () => roll('left'), ArrowRight: () => roll('right'), ArrowUp: () => roll('back'), ArrowDown: () => roll('front'), ' ': onBtn ? null : () => active.toggle(), 1: () => setView('whole'), 2: () => setView('xray'), 3: () => setView('apart'), l: () => $('#lamp').click(), s: () => $('#sound').click(), r: () => { mode = 'turn'; }, m: () => { mode = 'move'; }, d: () => setDown(active), '+': () => active === flow ? turnDial(1) : zone.act('plus'), '=': () => active === flow ? turnDial(1) : zone.act('plus'), '-': () => active === flow && turnDial(-1) }[e.key];
   if (k) { e.preventDefault(); unlock(); k(); wake(1500); sync(); }
 });
+
+// ---------- tips: a short walkthrough that moves on when the visitor does the thing ----------
+const touch = matchMedia('(pointer: coarse)').matches, tipBox = $('#tip');
+const TIPS = [
+  { did: 'turn', at: () => over(flow, 'below'), t: 'Drag a timer to turn it', p: 'Any direction works, even upside down. Set down puts it back.', i: '<g class="t-turn"><rect x="10" y="10" width="28" height="20" rx="4"/></g><g class="t-slide"><circle class="d" cx="24" cy="41" r="3.5"/></g>' },
+  { did: 'dial', at: () => { const p = toScreen(flow.dial.getWorldPosition(new V3())); const e = toScreen(flow.dial.localToWorld(new V3(1.3, 0, 0))); return { x: p.x + Math.hypot(e.x - p.x, e.y - p.y) + 6, y: p.y, top: p.y - Math.hypot(e.x - p.x, e.y - p.y), mid: p.x, side: 'right' }; }, t: 'Turn the dial to set the minutes', p: 'Press it to start, and press again to pause.', i: '<circle cx="24" cy="24" r="17"/><circle class="o" cx="24" cy="24" r="12"/><g class="t-dial"><path d="M24 3v6"/></g>' },
+  { did: 'roll', at: () => over(zone, 'above'), t: 'Flick the cube to roll it', p: 'The side on top sets the time: 5, 10, 25 or 60 minutes.' + (touch ? '' : ' Arrow keys work too.'), i: '<path d="M4 36.8h40"/><g class="t-roll"><rect x="14" y="18" width="18" height="18" rx="3"/><circle class="d" cx="23" cy="27" r="3"/></g>' },
+  { did: 'look', at: () => ({ x: innerWidth > 900 ? innerWidth - 172 : innerWidth / 2, y: 62, side: 'free' }), t: 'Drag the background to look around', p: (touch ? 'Pinch' : 'Scroll') + ' to move closer or further away.', i: '<rect x="18" y="16" width="12" height="12" rx="2"/><path d="M7 33a24 24 0 0 0 34 0"/><g class="t-look"><circle class="d" cx="24" cy="40" r="3.5"/></g>' },
+  { at: () => { const r = $('#help').getBoundingClientRect(); return { x: r.x + r.width / 2, y: $('#strip').getBoundingClientRect().y - 4, side: 'above' }; }, t: 'There’s more in this bar', p: 'See inside with X-ray, change the color, or switch the lamp off. Tips brings this back.', i: '<rect x="4" y="16" width="40" height="16" rx="6"/><circle cx="12" cy="24" r="2"/><circle cx="24" cy="24" r="2"/><circle cx="36" cy="24" r="2"/><g class="t-pick"><circle class="d" cx="12" cy="24" r="3.5"/></g>' },
+];
+let tip = -1, tipTimer = 0;
+const toScreen = v => { v.project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; };
+function over(d, side) { // a point just above or below a device, as seen now
+  const P = d.m.box.map(p => toScreen(d.tilt.localToWorld(p.clone().sub(d.m.base)))), xs = P.map(p => p.x), ys = P.map(p => p.y);
+  return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: side === 'above' ? Math.min(...ys) - 6 : Math.max(...ys) + 2, side };
+}
+function placeTip() {
+  if (tip < 0) return; let { x, y, side, top, mid } = TIPS[tip].at(); const w = tipBox.offsetWidth, h = tipBox.offsetHeight, m = 12, floor = $('#strip').getBoundingClientRect().top - m;
+  if (side === 'right' && x + 16 + w + m > innerWidth) { side = 'above'; x = mid; y = top - 6; }
+  let l = side === 'right' ? x + 14 : x - w / 2, t = side === 'right' ? y - h / 2 : side === 'above' ? y - h - 12 : y + 12;
+  const t0 = t; l = clamp(l, m, innerWidth - w - m); t = clamp(t, 62, Math.max(62, (tip === TIPS.length - 1 ? innerHeight : floor) - h));
+  tipBox.style.transform = `translate(${Math.round(l)}px,${Math.round(t)}px)`;
+  tipBox.style.setProperty('--ax', side === 'right' ? '0px' : clamp(x - l, 18, w - 18) + 'px'); tipBox.style.setProperty('--ay', side === 'right' ? clamp(y - t, 18, h - 18) + 'px' : side === 'above' ? '100%' : '0px');
+  tipBox.classList.toggle('free', side === 'free' || side !== 'right' && Math.abs(t - t0) > 8); tipBox.classList.toggle('busy', !!grab);
+}
+function setTip(i) {
+  clearTimeout(tipTimer); tipTimer = 0; tip = i < TIPS.length ? i : -1; tipBox.hidden = tip < 0;
+  if (tip < 0) { try { localStorage.setItem('desk-timers-tips', 'seen'); } catch {} return; }
+  const s = TIPS[tip]; if (shown !== 'both' || view !== 'whole') { view = 'whole'; show('both'); }
+  setDown(flow); setDown(zone); sync();
+  tipBox.querySelector('svg').innerHTML = s.i; tipBox.querySelector('b').textContent = s.t; tipBox.querySelector('p').textContent = s.p; tipBox.querySelector('span').textContent = `${tip + 1} of ${TIPS.length}`;
+  $('#next').textContent = tip === TIPS.length - 1 ? 'Done' : 'Next'; $('#skip').hidden = tip === TIPS.length - 1; placeTip(); wake(1500);
+}
+function did(what) { if (tip >= 0 && TIPS[tip].did === what && !tipTimer) tipTimer = setTimeout(() => setTip(tip + 1), 1100); }
+$('#next').onclick = () => setTip(tip + 1); $('#skip').onclick = () => setTip(TIPS.length); $('#help').onclick = () => setTip(0);
+const seen = () => { try { return localStorage.getItem('desk-timers-tips'); } catch { return null; } };
+let eye = null; controls.addEventListener('start', () => { eye = camera.position.clone(); }); controls.addEventListener('end', () => { if (eye && camera.position.distanceTo(eye) > 1) did('look'); });
 
 // ---------- timekeeping (a worker keeps ticking when the tab is in the background) ----------
 function tick() {
@@ -260,7 +297,7 @@ function loop(now) {
   if (rolling) {
     rolling.t = Math.min(1, rolling.t + dt / 0.46); const t = rolling.t, e = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
     cube.quaternion.copy(tmpQ.setFromAxisAngle(rolling.axis, e * Math.PI / 2)).multiply(rolling.from);
-    zone.hop = Math.sin(Math.PI * Math.min(1, t * 1.04)) * 0.9; if (t === 1) { snap(cube.quaternion); rolling = null; zone.hop = 0; zone.bounce = 1; sfx.thud(); zone.settle(); sync(); }
+    zone.hop = Math.sin(Math.PI * Math.min(1, t * 1.04)) * 0.9; if (t === 1) { snap(cube.quaternion); rolling = null; zone.hop = 0; zone.bounce = 1; sfx.thud(); zone.settle(); sync(); did('roll'); }
   }
   zone.bounce = lerpExp(zone.bounce ?? 0, 0, 14, dt); zone.shake = Math.max(0, zone.shake - dt);
   cube.position.set(zone.shake ? Math.sin(now * 0.19) * 0.035 : 0, cubeRise(cube.quaternion) - 3 + Math.max(0, zone.hop ?? 0) + Math.abs(Math.sin(now * 0.02)) * 0.05 * zone.bounce + apart * 1.6, 0);
@@ -273,7 +310,7 @@ function loop(now) {
   controls.update(); scene.updateMatrixWorld(); light();
   if (flow.root.visible) { U.uFlowInv.value.copy(flow.tilt.matrixWorld).invert(); U.uBodyInv.value.copy(flow.body.matrixWorld).invert(); } else { U.uFlowInv.value.copy(FAR); U.uBodyInv.value.copy(FAR); }
   if (zone.root.visible) U.uZoneInv.value.copy(cube.matrixWorld).invert(); else U.uZoneInv.value.copy(FAR);
-  renderer.render(scene, camera);
+  renderer.render(scene, camera); placeTip();
 }
 // Full resolution at rest; if the GPU falls behind while moving, trade pixels for smoothness.
 let quality = 1, slow = 0;
@@ -284,5 +321,5 @@ addEventListener('resize', resize); document.addEventListener('visibilitychange'
 resize(); show(['flow', 'zone'].includes(params.get('show')) ? params.get('show') : 'both', true);
 document.fonts.load('600 26px FlowLabel', 'FOCUS').finally(() => { flow.draw(true); wake(300); });
 // compile shaders off the main thread, then fade in
-renderer.compileAsync(scene, camera).catch(() => {}).then(() => { last = performance.now(); performance.mark('ready'); warm = last + 2500; wake(1500); requestAnimationFrame(loop); document.body.classList.add('ready'); });
+renderer.compileAsync(scene, camera).catch(() => {}).then(() => { last = performance.now(); performance.mark('ready'); warm = last + 2500; wake(1500); requestAnimationFrame(loop); document.body.classList.add('ready'); if (params.has('tips') || !seen()) setTimeout(() => { if (tip < 0) setTip(0); }, 900); });
 window.timers = { flow, zone, roll, show, setView, camera, controls, wake, renderer };

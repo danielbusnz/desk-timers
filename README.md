@@ -7,9 +7,10 @@ Two working Pomodoro timers in 3D, in one HTML file: a Flow Timer with a dial, a
 - Drag a timer to turn it, or switch to Move to slide it across the desk. Drag the background to look around.
 - Turn the dial to set the minutes, press it to start or pause.
 - Flick the cube or use the arrow keys to roll it: the side facing up sets 5, 10, 25 or 60 minutes.
+- Short tips show how on the first visit. The Tips button, or `?tips` after the address, shows them again.
 - X-ray and Apart show the inside. The internals are illustrative.
 
-Shadows and ambient occlusion are ray-marched in the fragment shader against signed distance fields of the timers, so there are no shadow maps. Rendering uses three.js. The page makes no network requests.
+Shadows and ambient occlusion are ray-marched in the fragment shader against signed distance fields of the timers, so there are no shadow maps. Rendering uses three.js. The page makes no network requests; it only remembers in your browser that you have seen the tips.
 
 ## Build
 
